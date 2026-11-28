@@ -10,8 +10,8 @@ dependencies = [
     "odfpy>=1.4",
 ]
 
-[project.scripts]
-tablo = "tablo:main"
-
 [tool.uv]
-# pin a stable interpreter; system python (3.15) has no PySide6 wheels yet
+# Run directly (python main.py / python -m tablo); not built as an installed
+# package. The interpreter is pinned via .python-version because the system
+# Python (3.15) has no PySide6 wheels yet.
+package = false

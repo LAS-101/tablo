@@ -26,8 +26,25 @@ Built with PySide6 (Qt). Auto-colors any `Tag` column with Notion-style pills.
 ## Run
 ```bash
 cd ~/projects/tablo
-uv run tablo.py                      # or:  .venv/bin/python tablo.py
-uv run tablo.py ~/Documents/file.csv # open a file directly
+uv run main.py                      # or:  python -m src
+uv run main.py ~/Documents/file.csv # open a file directly
+```
+
+## Project structure
+```
+main.py            launcher (python main.py [file])
+src/
+├─ __init__.py     package exports (main, __version__)
+├─ __main__.py     enables `python -m src`
+├─ app.py          QApplication setup + entry point
+├─ mainwindow.py   the main window: toolbar, table, actions
+├─ model.py        DataFrameModel (pandas <-> Qt, row/col editing)
+├─ proxy.py        NumericSortProxy (numeric-aware sort/filter)
+├─ delegates.py    TagPillDelegate (renders colored tag pills)
+├─ tags.py         tag detection + color palette
+├─ io.py           load/save CSV, TSV, Excel, ODS
+├─ theme.py        dark-theme stylesheet
+└─ constants.py    APP_NAME, supported extensions
 ```
 
 ## Install the dash/taskbar entry
@@ -46,4 +63,4 @@ uv sync        # creates .venv (Python 3.12) and installs deps
 ## Notes / limitations (minimalistic by design)
 - Saving an `.xlsx` writes cell values as text (no formulas/number formatting round-trip).
 - Cell editing is single-cell (no formulas), but you can add/delete whole rows and columns.
-- Tag colors live in `TAG_PALETTE` in `tablo.py` — tweak to taste.
+- Tag colors live in `TAG_PALETTE` / `SEMANTIC_TAGS` in `src/tags.py` — tweak to taste.
