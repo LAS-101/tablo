@@ -8,14 +8,37 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
 class DataFrameModel(QAbstractTableModel):
     """Exposes a pandas DataFrame to Qt views, with structural editing."""
 
+    _UNDO_LIMIT = 100
+
     def __init__(self, df: pd.DataFrame | None = None):
         super().__init__()
         self._df = df if df is not None else pd.DataFrame()
+        self._undo_stack: list[pd.DataFrame] = []
+
+    # ---- undo -------------------------------------------------------------
+    def _snapshot(self):
+        """Save the current state so the next change can be undone."""
+        self._undo_stack.append(self._df.copy(deep=True))
+        if len(self._undo_stack) > self._UNDO_LIMIT:
+            self._undo_stack.pop(0)
+
+    def can_undo(self) -> bool:
+        return bool(self._undo_stack)
+
+    def undo(self) -> bool:
+        """Restore the most recent snapshot. Returns False if nothing to undo."""
+        if not self._undo_stack:
+            return False
+        self.beginResetModel()
+        self._df = self._undo_stack.pop()
+        self.endResetModel()
+        return True
 
     # ---- data access ------------------------------------------------------
     def set_dataframe(self, df: pd.DataFrame):
         self.beginResetModel()
         self._df = df
+        self._undo_stack.clear()  # undo history doesn't cross files
         self.endResetModel()
 
     def dataframe(self) -> pd.DataFrame:
@@ -38,6 +61,10 @@ class DataFrameModel(QAbstractTableModel):
     def setData(self, index, value, role=Qt.EditRole):
         if role != Qt.EditRole or not index.isValid():
             return False
+        current = self._df.iat[index.row(), index.column()]
+        if str(value) == ("" if current is None else str(current)):
+            return False  # no actual change; don't pollute the undo stack
+        self._snapshot()
         self._df.iat[index.row(), index.column()] = value
         self.dataChanged.emit(index, index, [Qt.DisplayRole, Qt.EditRole])
         return True
@@ -56,6 +83,7 @@ class DataFrameModel(QAbstractTableModel):
 
     # ---- structural editing ----------------------------------------------
     def add_row(self, at: int | None = None) -> int:
+        self._snapshot()
         pos = self.rowCount() if at is None else max(0, min(at, self.rowCount()))
         self.beginInsertRows(QModelIndex(), pos, pos)
         empty = pd.DataFrame([{c: "" for c in self._df.columns}])
@@ -66,13 +94,18 @@ class DataFrameModel(QAbstractTableModel):
         return pos
 
     def remove_rows(self, rows: list[int]):
-        for r in sorted(set(rows), reverse=True):
+        valid = [r for r in set(rows) if 0 <= r < self.rowCount()]
+        if not valid:
+            return
+        self._snapshot()
+        for r in sorted(valid, reverse=True):
             if 0 <= r < self.rowCount():
                 self.beginRemoveRows(QModelIndex(), r, r)
                 self._df = self._df.drop(self._df.index[r]).reset_index(drop=True)
                 self.endRemoveRows()
 
     def add_column(self, name: str) -> str:
+        self._snapshot()
         base = name.strip() or "Column"
         name = base
         i = 1
@@ -86,7 +119,11 @@ class DataFrameModel(QAbstractTableModel):
         return name
 
     def remove_columns(self, cols: list[int]):
-        for c in sorted(set(cols), reverse=True):
+        valid = [c for c in set(cols) if 0 <= c < self.columnCount()]
+        if not valid:
+            return
+        self._snapshot()
+        for c in sorted(valid, reverse=True):
             if 0 <= c < self.columnCount():
                 self.beginRemoveColumns(QModelIndex(), c, c)
                 self._df = self._df.drop(columns=[self._df.columns[c]])

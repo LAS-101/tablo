@@ -11,8 +11,10 @@ Built with PySide6 (Qt). Auto-colors any `Tag` column with Notion-style pills.
 - **Colored tag pills**: any column named `Tag`/`Tags`/`Label`/`Labels` renders each
   whitespace-separated token as a colored pill (a leading `#` is dropped in the pill).
   Same tag text → same color, always.
-- **Edit the file structure**: `+ Row` / `− Row` / `+ Col` / `− Col` in the toolbar
-  (add a row below the selection, delete selected rows, add/remove columns)
+- **Edit the file structure**: `+ Row` / `+ Col` in the toolbar add a row/column;
+  **right-click** a cell or a column header to delete that row or column
+- **Undo** with `Ctrl+Z` (or the toolbar button) — reverts cell edits and
+  row/column add/delete, up to 100 steps back
 - Click a header to sort (numbers sort numerically, text alphabetically)
 - Live search box filters across all columns
 - **Single click selects** (shows pills); **double-click edits** a cell. Ctrl+S saves
@@ -23,7 +25,8 @@ Built with PySide6 (Qt). Auto-colors any `Tag` column with Notion-style pills.
 
 ## Shortcuts
 - `Ctrl+O` open · `Ctrl+S` save · `Ctrl+Shift+S` save as
-- `Ctrl++` add row · double-click or `F2` edit cell
+- `Ctrl+Z` undo · `Ctrl++` add row · double-click or `F2` edit cell
+- right-click a cell → delete row/column · right-click a header → delete column
 
 ## Run
 ```bash
@@ -65,5 +68,5 @@ uv sync        # creates .venv (Python 3.12) and installs deps
 
 ## Notes / limitations (minimalistic by design)
 - Saving an `.xlsx` writes cell values as text (no formulas/number formatting round-trip).
-- Cell editing is single-cell (no formulas), but you can add/delete whole rows and columns.
+- Cell editing is single-cell (no formulas), but you can add/delete whole rows and columns, with undo.
 - Tag colors live in `TAG_PALETTE` / `SEMANTIC_TAGS` in `src/tags.py` — tweak to taste.

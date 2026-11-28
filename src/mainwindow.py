@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QTableView,
     QToolBar,
@@ -73,6 +74,13 @@ class MainWindow(QMainWindow):
         self.table.setWordWrap(False)
         self.tag_delegate = TagPillDelegate(self.table)
 
+        # right-click menus: on a cell (delete row/column) and on a header (delete column)
+        self.table.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self._cell_menu)
+        hdr = self.table.horizontalHeader()
+        hdr.setContextMenuPolicy(Qt.CustomContextMenu)
+        hdr.customContextMenuRequested.connect(self._header_menu)
+
         self._build_toolbar()
         self._build_central()
         self.setStyleSheet(DARK_QSS)
@@ -88,11 +96,10 @@ class MainWindow(QMainWindow):
         self._add_action(tb, "Save", self.save, QKeySequence.Save)
         self._add_action(tb, "Save As", self.save_as, QKeySequence.SaveAs)
         tb.addSeparator()
+        self._add_action(tb, "Undo", self.undo, QKeySequence.Undo, "Undo the last change")
         self._add_action(tb, "+ Row", self.add_row, "Ctrl++",
                          "Add a row below the selection")
-        self._add_action(tb, "− Row", self.delete_rows, tip="Delete the selected row(s)")
         self._add_action(tb, "+ Col", self.add_column, tip="Add a new column")
-        self._add_action(tb, "− Col", self.delete_columns, tip="Delete the selected column(s)")
         tb.addSeparator()
 
         self.sheet_combo = QComboBox()
@@ -227,15 +234,6 @@ class MainWindow(QMainWindow):
         self.table.scrollTo(new_idx)
         self.table.selectRow(new_idx.row())
 
-    def delete_rows(self):
-        rows = self._selected_source_rows()
-        if not rows:
-            self._flash("Select a row first")
-            return
-        self.model.remove_rows(rows)
-        self._mark_dirty()
-        self._update_status()
-
     def add_column(self):
         name, ok = QInputDialog.getText(self, "Add column", "Column name:")
         if not ok:
@@ -246,10 +244,15 @@ class MainWindow(QMainWindow):
         self._mark_dirty()
         self._flash(f'Added column "{actual}"')
 
-    def delete_columns(self):
-        cols = self._selected_source_cols()
+    def _delete_rows(self, rows: list[int]):
+        if not rows:
+            return
+        self.model.remove_rows(rows)
+        self._mark_dirty()
+        self._update_status()
+
+    def _delete_columns(self, cols: list[int]):
         if not cols:
-            self._flash("Select a column first")
             return
         names = [str(self.model.dataframe().columns[c]) for c in cols]
         res = QMessageBox.question(
@@ -263,6 +266,47 @@ class MainWindow(QMainWindow):
         self._assign_delegates()
         self._mark_dirty()
         self._update_status()
+
+    # ---- right-click menus ------------------------------------------------
+    def _cell_menu(self, pos):
+        index = self.table.indexAt(pos)
+        if not index.isValid():
+            return
+        src = self.proxy.mapToSource(index)
+        # act on the selection if there is one, else the cell under the cursor
+        rows = self._selected_source_rows() or [src.row()]
+        cols = self._selected_source_cols() or [src.column()]
+
+        menu = QMenu(self)
+        act_row = menu.addAction(f"Delete row{'s' if len(rows) > 1 else ''}")
+        act_col = menu.addAction(f"Delete column{'s' if len(cols) > 1 else ''}")
+        chosen = menu.exec(self.table.viewport().mapToGlobal(pos))
+        if chosen == act_row:
+            self._delete_rows(rows)
+        elif chosen == act_col:
+            self._delete_columns(cols)
+
+    def _header_menu(self, pos):
+        hdr = self.table.horizontalHeader()
+        col = hdr.logicalIndexAt(pos)  # proxy sorts rows, not columns, so this is the source column
+        if col < 0:
+            return
+        name = str(self.model.dataframe().columns[col])
+        menu = QMenu(self)
+        act = menu.addAction(f'Delete column "{name}"')
+        chosen = menu.exec(hdr.mapToGlobal(pos))
+        if chosen == act:
+            self._delete_columns([col])
+
+    # ---- undo -------------------------------------------------------------
+    def undo(self):
+        if self.model.undo():
+            self._assign_delegates()
+            self._mark_dirty()
+            self._update_status()
+            self._flash("Undid last change")
+        else:
+            self._flash("Nothing to undo")
 
     # ---- saving -----------------------------------------------------------
     def save(self):
