@@ -11,6 +11,8 @@ Built with PySide6 (Qt). Auto-colors any `Tag` column with Notion-style pills.
 - **Colored tag pills**: any column named `Tag`/`Tags`/`Label`/`Labels` renders each
   whitespace-separated token as a colored pill (a leading `#` is dropped in the pill).
   Same tag text → same color, always.
+- **Tag picker**: double-click a tag cell to get a popover — tick/untick the tags
+  already used in that column, or type a new one and press Enter to create it.
 - **Edit the file structure**: `+ Row` / `+ Col` in the toolbar add a row/column;
   **right-click** a cell or a column header to delete that row or column
 - **Undo** with `Ctrl+Z` (or the toolbar button) — reverts cell edits and
@@ -45,7 +47,8 @@ src/
 ├─ mainwindow.py   the main window: toolbar, table, actions
 ├─ model.py        DataFrameModel (pandas <-> Qt, row/col editing)
 ├─ proxy.py        NumericSortProxy (numeric-aware sort/filter)
-├─ delegates.py    TagPillDelegate (renders colored tag pills)
+├─ delegates.py    TagPillDelegate (renders pills + opens the tag picker)
+├─ tageditor.py    the tag-picker popover (pick existing / add new)
 ├─ tags.py         tag detection + color palette
 ├─ io.py           load/save CSV, TSV, Excel, ODS
 ├─ settings.py     remembers the last opened file (QSettings)
