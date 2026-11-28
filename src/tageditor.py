@@ -6,6 +6,7 @@ this cell should have) and a field to type/create a brand-new tag.
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QLineEdit,
@@ -15,6 +16,21 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from .tags import color_for_tag
+
+
+def _color_swatch(color: str, size: int = 12) -> QIcon:
+    """A small rounded square of the given color, for a list item's icon."""
+    pix = QPixmap(size, size)
+    pix.fill(Qt.transparent)
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.Antialiasing, True)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(color))
+    p.drawRoundedRect(0, 0, size, size, 3, 3)
+    p.end()
+    return QIcon(pix)
 
 _STYLE = """
 #tagEditor { background: #232323; border: 1px solid #3a3a3a; border-radius: 8px; }
@@ -64,6 +80,7 @@ class TagEditor(QWidget):
 
         self.list = QListWidget()
         self.list.setSelectionMode(QListWidget.NoSelection)
+        self.list.setIconSize(QSize(12, 12))
         lay.addWidget(self.list, 1)
 
         self.done_btn = QPushButton("Done")
@@ -71,15 +88,21 @@ class TagEditor(QWidget):
         lay.addWidget(self.done_btn)
 
     # ---- data in/out ------------------------------------------------------
+    def _make_item(self, tag: str, checked: bool) -> QListWidgetItem:
+        """A checkable list item showing the tag in its own color."""
+        bg, fg = color_for_tag(tag)
+        item = QListWidgetItem(_color_swatch(bg), tag)
+        item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+        item.setCheckState(Qt.Checked if checked else Qt.Unchecked)
+        item.setForeground(QColor(bg))  # label in the tag's color
+        return item
+
     def set_tags(self, current: list[str], available: list[str]):
         """Populate the list: current tags first (checked), then the rest."""
         ordered = list(current) + [t for t in available if t not in current]
         self.list.clear()
         for t in ordered:
-            item = QListWidgetItem(t)
-            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-            item.setCheckState(Qt.Checked if t in current else Qt.Unchecked)
-            self.list.addItem(item)
+            self.list.addItem(self._make_item(t, t in current))
         self.input.setFocus()
 
     def get_tags(self) -> list[str]:
@@ -105,10 +128,7 @@ class TagEditor(QWidget):
             if item.text() == tag:
                 item.setCheckState(Qt.Checked)
                 return
-        item = QListWidgetItem(tag)
-        item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-        item.setCheckState(Qt.Checked)
-        self.list.addItem(item)
+        self.list.addItem(self._make_item(tag, checked=True))
 
     def _commit(self):
         if self._committed:

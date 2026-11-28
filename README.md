@@ -12,7 +12,8 @@ Built with PySide6 (Qt). Auto-colors any `Tag` column with Notion-style pills.
   whitespace-separated token as a colored pill (a leading `#` is dropped in the pill).
   Same tag text → same color, always.
 - **Tag picker**: double-click a tag cell to get a popover — tick/untick the tags
-  already used in that column, or type a new one and press Enter to create it.
+  already used in that column (each shown in its own color), or type a new one
+  and press Enter to create it.
 - **Edit the file structure**: `+ Row` / `+ Col` in the toolbar add a row/column;
   **right-click** a cell or a column header to delete that row or column
 - **Undo** with `Ctrl+Z` (or the toolbar button) — reverts cell edits and
