@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QApplication
 
 from .constants import APP_NAME, SUPPORTED
 from .mainwindow import MainWindow
+from .settings import get_last_file
 
 
 def _icon_path() -> Path | None:
@@ -38,10 +39,18 @@ def main():
     win.show()
 
     # open a file passed on the command line ("Open with" / file manager)
+    opened = False
     for arg in sys.argv[1:]:
         p = Path(arg)
         if p.exists() and p.suffix.lower() in SUPPORTED:
             win.load_file(p)
+            opened = True
             break
+
+    # otherwise reopen the last file from the previous session, if any
+    if not opened:
+        last = get_last_file()
+        if last:
+            win.load_file(last)
 
     sys.exit(app.exec())

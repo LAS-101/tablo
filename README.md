@@ -18,6 +18,8 @@ Built with PySide6 (Qt). Auto-colors any `Tag` column with Notion-style pills.
 - **Single click selects** (shows pills); **double-click edits** a cell. Ctrl+S saves
   back in the file's own format.
 - Multi-sheet spreadsheets: a dropdown switches sheets; saving preserves all sheets
+- **Remembers the last file**: reopens whatever you had open when you relaunch
+  (unless you pass a different file on the command line)
 
 ## Shortcuts
 - `Ctrl+O` open · `Ctrl+S` save · `Ctrl+Shift+S` save as
@@ -43,6 +45,7 @@ src/
 ├─ delegates.py    TagPillDelegate (renders colored tag pills)
 ├─ tags.py         tag detection + color palette
 ├─ io.py           load/save CSV, TSV, Excel, ODS
+├─ settings.py     remembers the last opened file (QSettings)
 ├─ theme.py        dark-theme stylesheet
 └─ constants.py    APP_NAME, supported extensions
 ```

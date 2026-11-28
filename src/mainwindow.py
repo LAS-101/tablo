@@ -28,6 +28,7 @@ from .delegates import TagPillDelegate
 from .io import load_table, save_table
 from .model import DataFrameModel
 from .proxy import NumericSortProxy
+from .settings import set_last_file
 from .tags import looks_like_tag_column
 from .theme import DARK_QSS
 
@@ -160,6 +161,7 @@ class MainWindow(QMainWindow):
 
         self.current_path = path
         self.dirty = False
+        set_last_file(path)  # remember it for next launch
 
         names = list(self.sheets.keys())
         self.sheet_combo.blockSignals(True)
