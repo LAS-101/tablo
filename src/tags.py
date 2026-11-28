@@ -36,6 +36,7 @@ def color_for_tag(tag: str) -> tuple[str, str]:
 
 
 def looks_like_tag_column(header: str) -> bool:
-    """True if a column header suggests it holds tags."""
+    """True if a column header suggests it holds tags (rendered as pills)."""
     h = str(header).strip().lower()
-    return h in ("tag", "tags", "label", "labels")
+    return h in ("tag", "tags", "label", "labels", "lab", "labs",
+                 "platform", "platforms")

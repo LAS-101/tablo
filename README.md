@@ -8,9 +8,9 @@ Built with PySide6 (Qt). Auto-colors any `Tag` column with Notion-style pills.
 ## Features
 - Dark theme, clean spacing, smooth pixel scrolling
 - Open `.csv .tsv .xlsx .xlsm .xls .ods`
-- **Colored tag pills**: any column named `Tag`/`Tags`/`Label`/`Labels` renders each
-  whitespace-separated token as a colored pill (a leading `#` is dropped in the pill).
-  Same tag text → same color, always.
+- **Colored tag pills**: any column named `Tag`/`Tags`/`Label`/`Labels`/`Lab`/`Labs`/
+  `Platform`/`Platforms` renders each whitespace-separated token as a colored pill
+  (a leading `#` is dropped in the pill). Same tag text → same color, always.
 - **Tag picker**: double-click a tag cell to get a popover — tick/untick the tags
   already used in that column (each shown in its own color), or type a new one
   and press Enter to create it.
